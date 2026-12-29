@@ -122,7 +122,7 @@ Encapsulation is what makes the object a trustworthy gatekeeper: all
 money movement passes through the small set of methods that enforce the
 rules, and the object can never be left in an invalid state.
 
-** AI used:**
+**### AI used:**
 I used Deepseek in reviewing the encapsulation design and drafting
 the README wording. All code was written and verified by me, and I
 understand every line I submitted. The specific parts that used AI

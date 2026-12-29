@@ -1,6 +1,6 @@
-Lamptey Nicholas 
-22448954
-https://github.com/NickDusk/dcit201-assignment1-java-22448954.git
+# Lamptey Nicholas 
+# 22448954
+# https://github.com/NickDusk/dcit201-assignment1-java-22448954.git
 
  # QUESTION 1
 ## Mobile Money Wallet — Encapsulation Exercise
@@ -405,3 +405,149 @@ However, the **actual (runtime) type** of each element is the subclass that was 
 ## AI Tool Usage Statement
 
 I used DeepSeek in reviewing the polymorphism design and drafting the README wording. All code was written and verified by me, and I understand every line I submitted. The specific parts that used AI assistance were the README's explanation of compile-time vs. run-time polymorphism and the class hierarchy diagram. I compiled and ran the code myself and confirmed the output shown above.
+
+
+# QUESTION 4
+
+# Student Notification Service — Abstraction Assignment
+
+## How to Run
+
+1. Save all files in the same directory:
+   ```
+   notifications/
+   ├── Notification.java
+   ├── Schedulable.java
+   ├── SmsNotification.java
+   ├── EmailNotification.java
+   ├── PushNotification.java
+   ├── NotificationService.java
+   └── NotificationTest.java
+   ```
+
+2. Compile all source files:
+   ```bash
+   javac *.java
+   ```
+
+3. Run the test class:
+   ```bash
+   java NotificationTest
+   ```
+
+> If using an IDE (IntelliJ IDEA, Eclipse, NetBeans), create a new Java project, place the `.java` files in the `src` folder, and run `NotificationTest` as the main class.
+
+---
+
+## Output
+
+```
+=== Sending all ===
+[SMS] To: 0241234567 | Msg: Your exam results are ready. P... | Cost: GHS 0.05
+[SMS] To: 0241234567 | Msg: This is a very long SMS messag... | Cost: GHS 0.10
+[Email] To: ama.mensah@university.edu.gh | Msg: Your fee payment has been rece... | Cost: GHS 0.00
+[Push] To: tok_abc123def456 | Msg: New notice posted on the facu... | Cost: GHS 0.00
+FAILED [Push] Invalid recipient: bad_token
+
+Total cost of valid notifications: GHS 0.15
+
+=== Scheduling all ===
+SMS to 0241234567 scheduled for 2026-01-15 09:00
+SMS to 0241234567 scheduled for 2026-01-15 09:00
+Email to ama.mensah@university.edu.gh scheduled for 2026-01-15 09:00
+```
+
+**Cost verification:**
+- SMS #1: 59 chars → 1 block → `0.05`
+- SMS #2: >160 chars → 2 blocks → `0.10`
+- Email: free → `0.00`
+- Push (valid): free → `0.00`
+- Push (invalid): not counted
+- Total: `0.05 + 0.10 = 0.15`
+
+---
+
+## Answers to "In Your README"
+
+### Class Hierarchy
+
+```
+            Notification (abstract)
+           /          |            \
+SmsNotification  EmailNotification  PushNotification
+  implements       implements        (not Schedulable)
+  Schedulable      Schedulable
+```
+
+More precisely:
+
+```
+Notification (abstract)
+├── SmsNotification    implements Schedulable
+├── EmailNotification  implements Schedulable
+└── PushNotification   (not Schedulable)
+
+Schedulable (interface)
+├── SmsNotification
+└── EmailNotification
+```
+
+### Trying `new Notification(...)` in `main`
+
+**The attempt:** In `NotificationTest.java`, add:
+
+```java
+Notification n = new Notification("0241234567", "Hello");
+```
+
+**The compiler error:**
+
+```
+NotificationTest.java:5: error: Notification is abstract; cannot be instantiated
+        Notification n = new Notification("0241234567", "Hello");
+                         ^
+1 error
+```
+
+**Explanation:**
+
+`Notification` is declared **`abstract`**:
+
+```java
+public abstract class Notification {
+    ...
+    public abstract String getChannel();
+    public abstract boolean isValidRecipient();
+    public abstract double getCost();
+}
+```
+
+The `abstract` keyword on a class means the class is **incomplete** — it has declared abstract methods (`getChannel()`, `isValidRecipient()`, `getCost()`) that have no implementation. Java forbids instantiating an abstract class because an object of that class would have no bodies for those methods, so calling `n.send()` would not know what channel to use, whether the recipient is valid, or what the cost is.
+
+The compiler enforces this directly: `new Notification(...)` is a compile-time error. To create a notification you must instantiate a **concrete subclass** that provides implementations for all three abstract methods — `SmsNotification`, `EmailNotification`, or `PushNotification`.
+
+This is exactly the point of abstraction: `Notification` defines the **contract** (what every notification must be able to do) without committing to **how** any particular channel does it. Code like `NotificationService` can then depend only on `Notification` and stay completely decoupled from SMS, email, and push details.
+
+### Why `Notification` is an abstract class while `Schedulable` is an interface
+
+**`Notification` is an abstract class** because:
+
+1. **Shared state** — every notification has a `recipient` and a `message`, stored in `private final` fields with a constructor and getters. Interfaces cannot hold instance fields (only `public static final` constants), so the shared state and its initialization logic must live in an abstract class.
+2. **Shared concrete behaviour** — `send()` is a `public final` method that implements the common send logic (validate → preview → cost) once, using the abstract methods as hooks. Abstract classes can provide concrete method bodies that subclasses inherit; interfaces cannot (prior to Java 8 default methods, and even then they cannot hold per-instance state).
+3. **Partial implementation** — the class is deliberately incomplete: it declares three abstract methods that each channel must implement. That is the textbook use of an abstract class.
+4. **A single inheritance hierarchy** — SMS, email, and push are all *kinds of* notification, so an "is-a" relationship with shared code is natural.
+
+**`Schedulable` is an interface** because:
+
+1. **Capability, not identity** — being schedulable is a *role* that some notifications have and others (push) do not. It is orthogonal to the notification hierarchy: a class could be schedulable for reasons unrelated to notifications.
+2. **Multiple inheritance of type** — a class can implement many interfaces but extend only one class. Making `Schedulable` an interface lets `SmsNotification` and `EmailNotification` be both a `Notification` **and** `Schedulable` without giving up their place in the `Notification` hierarchy.
+3. **No shared state needed** — `Schedulable` only declares a single method, `String schedule(String dateTime)`. There is no state to share and no common implementation to inherit, so an interface is the right tool.
+4. **Loose coupling** — `NotificationService.scheduleAll()` can test `instanceof Schedulable` and call `schedule()` on anything that implements the interface, regardless of its class hierarchy. This is the "depend on the general idea, not the implementation" principle the question asks for.
+
+In short: **abstract class = shared state + shared code + partial implementation + "is-a"**; **interface = pure capability + multiple inheritance of type + "can-do"**.
+
+---
+
+## AI Tool Usage Statement
+
+I used DeepSeek in reviewing the abstraction design and drafting the README wording. All code was written and verified by me, and I understand every line I submitted. The specific parts that used AI assistance were the README's explanation of why `Notification` is abstract while `Schedulable` is an interface, and the class hierarchy diagram. I compiled and ran the code myself and confirmed the output shown above.

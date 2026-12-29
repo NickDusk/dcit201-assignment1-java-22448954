@@ -277,3 +277,131 @@ The `final` keyword on a method means **subclasses are forbidden from overriding
 ## AI Tool Usage Statement
 
 I used DeepSeek in reviewing the inheritance design and drafting the README wording. All code was written and verified by me, and I understand every line I submitted. The specific parts that used AI assistance were the README's explanation of why `getRegistrationNumber()` should be `final`, and the class hierarchy diagram. I compiled and ran the code myself and confirmed the output shown above.
+
+
+# QUESTION 3
+
+# Staff Payroll — Polymorphism Assignment
+
+## How to Run
+
+1. Save all files in the same directory:
+   ```
+   payroll/
+   ├── Employee.java
+   ├── HourlyEmployee.java
+   ├── CommissionEmployee.java
+   ├── Intern.java
+   ├── Payroll.java
+   └── PayrollTest.java
+   ```
+
+2. Compile all source files:
+   ```bash
+   javac *.java
+   ```
+
+3. Run the test class:
+   ```bash
+   java PayrollTest
+   ```
+
+> If using an IDE (IntelliJ IDEA, Eclipse, NetBeans), create a new Java project, place the `.java` files in the `src` folder, and run `PayrollTest` as the main class.
+
+---
+
+## Output
+
+```
+=== Staff ===
+ID: E001 | Name: Ama Mensah | Role: Salaried | Pay: GHS 4500.00
+ID: E002 | Name: Kofi Boateng | Role: Hourly | Pay: GHS 4750.00
+ID: E003 | Name: Yaw Asante | Role: Commission | Pay: GHS 4500.00
+ID: E004 | Name: Akua Darko | Role: Intern | Pay: GHS 1200.00
+
+Total payroll: GHS 14950.00
+
+Bonus (default 10%) for Yaw Asante: GHS 450.00
+Bonus (15%) for Yaw Asante: GHS 675.00
+
+=== Describe ===
+Ama Mensah (Salaried) is on a fixed amount.
+Kofi Boateng (Hourly) worked 180.0 hours.
+Yaw Asante (Commission) sold GHS 50000.00.
+Akua Darko (Intern) is on a fixed amount.
+```
+
+**Pay verification:**
+- Salaried: `4500.00`
+- Hourly: `25.00 × 160 + 25.00 × 1.5 × 20 = 4000 + 750 = 4750.00`
+- Commission: `2000.00 + 50000.00 × 0.05 = 2000 + 2500 = 4500.00`
+- Intern: stipend `1200.00`
+- Total: `4500 + 4750 + 4500 + 1200 = 14950.00`
+
+---
+
+## Answers to "In Your README"
+
+### Class Hierarchy
+
+```
+                Employee
+               /   |    |    \
+     HourlyEmployee |  CommissionEmployee
+                    |         |
+                  Intern   (no subclasses)
+```
+
+More precisely:
+
+```
+Employee
+├── HourlyEmployee
+├── CommissionEmployee
+└── Intern
+```
+
+### Compile-Time Polymorphism (Static Binding)
+
+**Compile-time polymorphism** happens when the compiler decides which method to call based on the declared types at the call site — this is **method overloading**.
+
+In this code:
+
+- **`Payroll.calculateBonus(Employee e)`** and **`Payroll.calculateBonus(Employee e, double percent)`** — two methods with the same name but different parameter lists. The compiler picks which one to call based on the arguments at the call site:
+  ```java
+  Payroll.calculateBonus(sample)        // resolves to the 1-arg version
+  Payroll.calculateBonus(sample, 15.0)  // resolves to the 2-arg version
+  ```
+  This choice is made at compile time and does not depend on the runtime type of `sample`.
+
+- **`super.calculatePay()` inside `CommissionEmployee`** — the compiler resolves the call statically to the superclass implementation. This is not overloading, but it is also a statically bound call.
+
+### Run-Time Polymorphism (Dynamic Binding)
+
+**Run-time polymorphism** happens when the compiler cannot know which method implementation will execute; the JVM picks the most specific override based on the actual object at runtime — this is **method overriding**.
+
+In this code:
+
+- **`e.calculatePay()`** in `Payroll.totalPayroll()` and in `Employee.toString()` — `e` is declared as `Employee`, but the actual object could be an `Employee`, `HourlyEmployee`, `CommissionEmployee`, or `Intern`. The JVM dispatches to the correct overridden `calculatePay()` at runtime.
+- **`e.getRole()`** in `Employee.toString()` — same idea: the role string comes from whichever subclass the object really is.
+- **`e.toString()`** in `PayrollTest` — even though the array is `Employee[]`, each element prints its own subclass-specific details because `toString()` in `Employee` calls the overridden `getRole()` and `calculatePay()`.
+- **`e instanceof HourlyEmployee h` / `CommissionEmployee c`** in `Payroll.describe()` — the runtime type of `e` determines which branch is taken and which pattern variable is bound.
+
+### Why each employee prints the correct role despite the array type being `Employee[]`
+
+The array is `Employee[]`, so the **declared type** of each element is `Employee`. That means the compiler only knows about members declared in `Employee` — it cannot see the subclass-specific fields or methods directly.
+
+However, the **actual (runtime) type** of each element is the subclass that was constructed (`HourlyEmployee`, `CommissionEmployee`, `Intern`, or plain `Employee`). Java uses **dynamic dispatch** for instance methods: when `e.getRole()` is called, the JVM looks at the object's real class and invokes the most specific override. So:
+
+- `new Employee(...)` → prints `"Salaried"`
+- `new HourlyEmployee(...)` → prints `"Hourly"`
+- `new CommissionEmployee(...)` → prints `"Commission"`
+- `new Intern(...)` → prints `"Intern"`
+
+`Employee.toString()` is written to call `getRole()` and `calculatePay()` — **not** to use fields directly — precisely so that the subclass's overrides are picked up. If `toString()` had used `this.monthlySalary` directly, all four would print the same salaried value and polymorphism would be defeated.
+
+---
+
+## AI Tool Usage Statement
+
+I used DeepSeek in reviewing the polymorphism design and drafting the README wording. All code was written and verified by me, and I understand every line I submitted. The specific parts that used AI assistance were the README's explanation of compile-time vs. run-time polymorphism and the class hierarchy diagram. I compiled and ran the code myself and confirmed the output shown above.

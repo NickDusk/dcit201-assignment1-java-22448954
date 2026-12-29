@@ -134,4 +134,146 @@ output shown above
 
 
 
-QUESTION 2
+## QUESTION 2
+# Transport Fares — Inheritance Assignment
+
+## How to Run
+
+1. Save all files in the same directory:
+   ```
+   transport-fares/
+   ├── Vehicle.java
+   ├── Trotro.java
+   ├── Taxi.java
+   ├── IntercityBus.java
+   ├── VipBus.java
+   └── VehicleTest.java
+   ```
+
+2. Compile all source files:
+   ```bash
+   javac *.java
+   ```
+
+3. Run the test class:
+   ```bash
+   java VehicleTest
+   ```
+
+> If using an IDE (IntelliJ IDEA, Eclipse, NetBeans), create a new Java project, place the `.java` files in the `src` folder, and run `VehicleTest` as the main class.
+
+---
+
+## Output
+
+```
+Reg: GR-1234-24 | Capacity: 15 | Route: Accra–Madina
+Fare for 20 km: GHS 18.00
+
+Reg: GT-5678-24 | Capacity: 4 | A/C: Yes
+Fare for 20 km: GHS 39.60
+
+Reg: GR-9012-24 | Capacity: 50 | Company: VIP Jeoun
+Fare for 20 km: GHS 35.00
+
+Reg: GR-3456-24 | Capacity: 40 | Company: STC | Wi-Fi: Yes
+Fare for 20 km: GHS 60.00
+```
+
+**Fare verification:**
+- Trotro: `2.00 + 0.80 × 20 = 18.00`
+- Taxi (A/C): `(3.00 + 1.50 × 20) × 1.20 = 33.00 × 1.20 = 39.60`
+- IntercityBus: `5.00 + 1.50 × 20 = 35.00` (inherited `Vehicle.calculateFare`)
+- VipBus: `(10.00 + 1.50 × 20) × 1.5 = 40.00 × 1.5 = 60.00`
+
+---
+
+## Answers to "In Your README"
+
+### Class Hierarchy
+
+```
+                    Vehicle
+                   /    |     \
+              Trotro   Taxi   IntercityBus
+                                  |
+                               VipBus
+```
+
+More precisely:
+
+```
+Vehicle
+├── Trotro
+├── Taxi
+└── IntercityBus
+    └── VipBus
+```
+
+### Inheritance Summary
+
+| Class | Extends | Key Additions | Overrides |
+|---|---|---|---|
+| `Vehicle` | — | `registrationNumber`, `capacity`, `baseFare`, `RATE_PER_KM`, `calculateFare()`, `getDetails()` | — |
+| `Trotro` | `Vehicle` | `route` | `calculateFare()`, `getDetails()` |
+| `Taxi` | `Vehicle` | `airConditioned` (capacity fixed at 4) | `calculateFare()`, `getDetails()` |
+| `IntercityBus` | `Vehicle` | `company`, `getCompany()` | `getDetails()` only |
+| `VipBus` | `IntercityBus` | `hasWifi` | `calculateFare()`, `getDetails()` |
+
+### Fare Logic Summary
+
+| Vehicle Type | Fare Formula |
+|---|---|
+| `Vehicle` (base) | `baseFare + 1.50 × km` |
+| `Trotro` | `baseFare + 0.80 × km` |
+| `Taxi` | `(baseFare + 1.50 × km) × 1.20` if A/C, else normal fare |
+| `IntercityBus` | Inherits `Vehicle` fare — `baseFare + 1.50 × km` |
+| `VipBus` | `IntercityBus` fare × 1.5 |
+
+### Overriding `getRegistrationNumber()` in `Taxi`
+
+**The attempt:** In `Taxi.java`, add:
+
+```java
+@Override
+public String getRegistrationNumber() {
+    return "TAXI-" + super.getRegistrationNumber();
+}
+```
+
+**The compiler error:**
+
+```
+Taxi.java:8: error: getRegistrationNumber() in Taxi cannot override
+getRegistrationNumber() in Vehicle
+    public String getRegistrationNumber() {
+                  ^
+  overridden method is final
+1 error
+```
+
+**Explanation:**
+
+`Vehicle.getRegistrationNumber()` is declared **`final`**:
+
+```java
+public final String getRegistrationNumber() {
+    return registrationNumber;
+}
+```
+
+The `final` keyword on a method means **subclasses are forbidden from overriding it**. The compiler enforces this by rejecting any subclass method with the same signature and reporting *"overridden method is final."*
+
+**Why is it `final`?**
+
+1. **Immutability / identity guarantee** — The registration number is the vehicle's unique identity and is set once in the constructor (it is also a `private final` field). Allowing a subclass to change what `getRegistrationNumber()` returns could break invariants, lookups, or hash-based collections that rely on it.
+2. **Safety against accidental shadowing** — Without `final`, a subclass could silently redefine the meaning of a registration number (e.g., prefixing it, hashing it, or returning `null`), which would make polymorphism behave unpredictably for code that holds a `Vehicle` reference.
+3. **Encapsulation of the accessor contract** — The class author deliberately exposes a stable, read-only accessor. Making it `final` turns that design decision into a compile-time rule.
+
+> **Note:** `getCapacity()` is **not** `final`, so it *can* be overridden — but the `private final` fields themselves still cannot be accessed directly by subclasses. The correct way to customize display text (e.g., adding a `"TAXI-"` prefix) is to override **`getDetails()`**, not the identity accessor.
+
+---
+
+## AI Tool Usage Statement
+
+I used DeepSeek in reviewing the inheritance design and drafting the README wording. All code was written and verified by me, and I understand every line I submitted. The specific parts that used AI assistance were the README's explanation of why `getRegistrationNumber()` should be `final`, and the class hierarchy diagram. I compiled and ran the code myself and confirmed the output shown above.
